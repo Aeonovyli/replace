@@ -1,4 +1,96 @@
 local MAX_VOLUME = 65536
+local MAX_AREA_NAME_LENGTH = 32
+
+local function is_valid_area_name(name)
+	return type(name) == "string" and #name > 0 and #name <= MAX_AREA_NAME_LENGTH
+		and name:match("^[%w_%-%.]+$") ~= nil
+end
+
+local function get_protection_path()
+	local dir = core.get_worldpath() .. "/replace_data"
+	core.mkdir(dir)
+	return dir .. "/protected_areas.txt"
+end
+
+local function is_valid_pos(pos)
+	return type(pos) == "table"
+		and type(pos.x) == "number"
+		and type(pos.y) == "number"
+		and type(pos.z) == "number"
+end
+
+local function load_protected_areas(target)
+	local file = io.open(get_protection_path(), "r")
+	if not file then return end
+	local raw = file:read("*all")
+	file:close()
+
+	local ok, data = pcall(core.deserialize, raw)
+	if not ok or type(data) ~= "table" then
+		core.log("warning", "[replace] Ignoring corrupted protection file.")
+		return
+	end
+
+	local areas = type(data.areas) == "table" and data.areas or data
+	for area_name, area in pairs(areas) do
+		if is_valid_area_name(area_name)
+			and type(area) == "table"
+			and type(area.owner) == "string"
+			and is_valid_pos(area.p1)
+			and is_valid_pos(area.p2) then
+			local allowed = {}
+			if type(area.allowed) == "table" then
+				for player_name, permitted in pairs(area.allowed) do
+					if type(player_name) == "string" and permitted then
+						allowed[player_name] = true
+					end
+				end
+			end
+			target[area_name] = {
+				owner = area.owner,
+				p1 = {
+					x = math.min(area.p1.x, area.p2.x),
+					y = math.min(area.p1.y, area.p2.y),
+					z = math.min(area.p1.z, area.p2.z)
+				},
+				p2 = {
+					x = math.max(area.p1.x, area.p2.x),
+					y = math.max(area.p1.y, area.p2.y),
+					z = math.max(area.p1.z, area.p2.z)
+				},
+				allowed = allowed
+			}
+		end
+	end
+end
+
+local function save_protected_areas(areas)
+	local path = get_protection_path()
+	local temp_path = path .. ".tmp"
+	local file = io.open(temp_path, "w")
+	if not file then return false, "Failed to write protection file." end
+
+	local ok, data = pcall(core.serialize, {version = 1, areas = areas})
+	if not ok then
+		file:close()
+		os.remove(temp_path)
+		return false, "Failed to encode protection data."
+	end
+	file:write(data)
+	file:close()
+
+	local renamed, err = os.rename(temp_path, path)
+	if not renamed then
+		-- Windows does not replace an existing file with os.rename.
+		os.remove(path)
+		renamed, err = os.rename(temp_path, path)
+	end
+	if not renamed then
+		os.remove(temp_path)
+		return false, "Failed to replace protection file: " .. tostring(err)
+	end
+	return true
+end
 
 local function get_save_path(param)
 	if not param:match("^[%w_%-%.]+$") then
@@ -34,6 +126,8 @@ local function validate_schematic(schematic)
 end
 
 return function(srp)
+	load_protected_areas(srp.protected_areas or {})
+
 	core.register_chatcommand("save", {
 		privs = { server = true },
 		params = "<slot_name>",
@@ -230,4 +324,8 @@ return function(srp)
 			return true, "Loaded " .. #schematic .. " nodes from slot: " .. param
 		end
 	})
+
+	return {
+		save = save_protected_areas
+	}
 end
