@@ -1,4 +1,4 @@
-This mod is for the free game Luanti, now specifically for the VoxeLibre fork.
+This mod is for the free game Luanti, now specifically for the VoxeLibre fork. Most games are compatible though.
 
 Commands;
 
@@ -25,14 +25,9 @@ Commands;
 * redo = redo last action after being undone, including respawning its entities
 * protect = protect the selected area as a named area owned by you; protections are saved in replace_data/protected_areas.txt and reloaded with the world
 * add_proct = /add_proct <area_name> <player> grants a player access to a named protected area; /add_protect is an alias
-* protected areas block digging and placing for everyone except the owner, players added with add_proct, and players with protection_bypass
-* area names use letters, numbers, _, - and ., and a new protection cannot overlap another protection
-* while an unauthorized player holds dig against a protected block, they are warned and then hurt after 1 second; damage starts at 1 HP and increases by 1 HP each second until they stop
 
-Playtest: run /pos1 50 50 50 and /pos2 60 60 60 and confirm the selection uses those coordinates. Also create a protection with /protect, then try to dig and place inside it as another player without protection_bypass (the owner and bypass holders are intentionally immune), confirm the damage increases the longer they mine, grant access with /add_proct, then restart the world and confirm the protection and access list are still there. Try /randomreplace mcl_core:dirt,mcl_core:stone mcl_core:sand,mcl_core:gravel and confirm /undo and /redo restore the mixed result, then try /randomreplace mcl_core:sand,mcl_core:gravel with no source list. Try /forest 5 pine on a small grass area, confirm five trees are planted and grow, then /undo and confirm no leaves or logs remain even outside the selection. Redo the forest, run /deforest and confirm connected tree parts outside the selection are removed too, then /undo and confirm the trees return.
+Protected areas block digging and placing for everyone except the owner, players added with add_proct, and players with protection_bypass. Area names use letters, numbers, _, - and ., and a new protection cannot overlap another protection. While an unauthorized player holds dig against a protected block, they are warned and then hurt after 1 second; damage starts at 1 HP and increases by 1 HP each second until they stop
 
-Also playtest `/replace` with a selection overlapping a protected area: an unauthorized player should see it rejected with no changes, while the owner, an allowed player, and a player with `protection_bypass` should be able to replace nodes.
-
-Known issue: mob spawners, when filled, can have so many entities that the game will glitch.
+A known issue is that mob spawners, when /fill ed, can have so many entities that the game will glitch.
 
 Pull requests and comments welcome. This mod was made with the assistance of AI.
